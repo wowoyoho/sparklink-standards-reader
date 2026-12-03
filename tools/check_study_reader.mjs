@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {browserOptions, reviewOrigin} from './site_config.mjs';
+
+const browser = await chromium.launch(browserOptions);
+try {
+  const page = await browser.newPage({viewport:{width:1440,height:900}});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const rail = page.locator('.study-rail[data-ready="true"]');
+  const pick = rail.getByRole('combobox', {name:'选择当前条款'});
+  const overview = 'gbt-48336-101-2026-clause-5';
+  const visit = async route => { await page.goto(`${reviewOrigin}/${route}/`); await rail.waitFor({state:'attached'}); };
+  await visit(overview);
+  assert.match(await rail.locator('.study-purpose').innerText(),/节点|接入层|应用/);
+  await rail.getByText('查看原文依据').click();
+  assert.ok((await rail.locator('.study-evidence blockquote').innerText()).length > 6);
+  const heading = await page.locator('article h1').boundingBox();
+  const desk = await rail.boundingBox(); assert.ok(desk.x >= heading.x + heading.width, 'margin card overlaps the text');
+  const textBefore = await page.locator('article').innerText();
+  assert.ok(textBefore.includes('星闪无线通信系统由接入层、基础服务层及基础应用层三部分构成。'));
+  await page.locator('article a.study-term').filter({hasText:/^QoS$/}).first().click();
+  await rail.locator('.study-ref').first().waitFor();
+  assert.match(await rail.locator('.study-definition').innerText(),/服务质量/);
+  await rail.getByRole('link',{name:'打开定义原文'}).click();
+  await page.waitForFunction(() => {
+    const target = document.getElementById(location.hash.slice(1));
+    const bounds = target?.getBoundingClientRect();
+    return target?.classList.contains('study-definition-target') && target.closest('dt')?.textContent.trim() === 'QoS' && bounds.top >= 0 && bounds.bottom <= innerHeight;
+  });
+  await rail.locator('.study-ref').first().waitFor();
+  const back = rail.locator(`.study-ref[href*="/${overview}/"]`).first();
+  await back.click(); await page.locator('article .study-term.study-hit').first().waitFor();
+  assert.equal(new URL(page.url()).pathname.split('/').filter(Boolean).at(-1), overview);
+  await rail.getByRole('button',{name:'批注此术语'}).click();
+  await rail.getByLabel('添加批注').fill('核对服务质量参数');
+  await rail.getByRole('button',{name:'保存批注'}).click();
+  await rail.locator('.study-saved-note').waitFor();
+  await page.reload(); await rail.waitFor();
+  await rail.getByRole('button',{name:'批注',exact:true}).click();
+  assert.match(await rail.locator('.study-saved-note').innerText(),/QoS[\s\S]*核对服务质量参数/);
+  await rail.getByRole('button',{name:'修改',exact:true}).click();
+  await rail.getByLabel('修改批注').fill('已复核服务质量参数');
+  await rail.getByRole('button',{name:'保存修改'}).click();
+  assert.match(await rail.locator('.study-saved-note').innerText(),/已复核/);
+  page.once('dialog', dialog => dialog.accept());
+  await rail.getByRole('button',{name:'删除',exact:true}).click();
+  assert.equal(await rail.locator('.study-saved-note').count(),0);
+
+  await rail.getByRole('button',{name:'问 AI',exact:true}).click();
+  await rail.getByRole('button',{name:'API 设置'}).click();
+  await rail.getByLabel('连接方式').selectOption('direct');
+  await rail.getByLabel('API 地址').fill('https://fixture.invalid/v1');
+  await rail.getByLabel('模型名').fill('standard-study-fixture');
+  const testKey = crypto.randomUUID();
+  await rail.getByLabel('API 密钥').fill(testKey);
+  await rail.getByRole('button',{name:'保存设置'}).click();
+  let posted;
+  await page.route('https://fixture.invalid/v1/chat/completions', async route => {
+    posted = route.request().postDataJSON();
+    assert.equal(route.request().headers().authorization, `Bearer ${testKey}`);
+    await route.fulfill({json:{choices:[{message:{content:'第 5 章说明了节点的分工。'}}]}});
+  });
+  await rail.getByLabel('问题',{exact:true}).fill('节点怎样分工？');
+  await rail.getByRole('button',{name:'发送问题'}).click();
+  await rail.locator('.study-answer').waitFor();
+  assert.match(await rail.locator('.study-answer').innerText(),/节点的分工/);
+  assert.equal(posted.model,'standard-study-fixture');
+  const sent = JSON.parse(posted.messages.at(-1).content);
+  assert.equal(sent.问题,'节点怎样分工？'); assert.match(sent.原文节选,/G 节点/);
+  assert.equal(await page.evaluate(key=>JSON.stringify(localStorage).includes(key), testKey),false);
+
+  const architecture = 'gbt-48336-101-2026-clause-6';
+  await visit(architecture); await pick.selectOption(architecture+'-1');
+  assert.match(await rail.locator('.study-purpose').innerText(),/接入|控制|层/);
+  await page.reload(); await rail.waitFor();
+  assert.equal(await pick.inputValue(), architecture+'-1');
+  await visit('gbt-48336-101-2026-clause-3');
+  const phrase = page.locator('article h2 a.study-term').filter({hasText:/^管理节点$/}).first();
+  await phrase.click(); assert.match(await rail.locator('.study-definition').innerText(),/发送资源管理信息/);
+  await page.setViewportSize({width:390,height:844}); await rail.waitFor({state:'hidden'});
+  await page.getByRole('button',{name:/条款旁注/}).click(); await rail.waitFor();
+  assert.ok((await rail.boundingBox()).width <= 390);
+  await page.keyboard.press('Escape'); await rail.waitFor({state:'hidden'});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors,[]);
+  console.log('阅读旁注、定义与反链往返、批注增改删与刷新、直接问答、深链接和手机布局均通过。');
+} finally { await browser.close(); }

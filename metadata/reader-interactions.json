@@ -1,0 +1,98 @@
+{
+  "manifest_sha256": "c3278af063050fb0107920f2ed1e6bbd458825b0fe8ca1b148752f53ddc7a633",
+  "time": "2026-11-19T08:12:15.042Z",
+  "results": [
+    {
+      "check": "中文全文搜索及结果锚点跳转",
+      "passed": true,
+      "query": "循环前缀",
+      "target": "/sparklink-standards-myst/gbt-48336-201-2026-clause-6-4#gbt-48336-201-2026-clause-6-4-2-2"
+    },
+    {
+      "check": "直接阅读正文，无纸版切换或原页图像",
+      "passed": true
+    },
+    {
+      "check": "旧封面地址转到标准概览",
+      "passed": true
+    },
+    {
+      "check": "正文交叉引用跳转到图表或条款",
+      "passed": true,
+      "target": "/sparklink-standards-myst/gbt-48336-101-2026-clause-6/#gbt-48336-101-2026-figure-1"
+    },
+    {
+      "check": "ASN.1 作为可选取的原生代码显示",
+      "passed": true,
+      "chapter": "gbt-48336-201-2026-clause-7-5-1"
+    },
+    {
+      "check": "跨页 ASN.1 定义、分隔符和注释完整保留在代码块内",
+      "passed": true
+    },
+    {
+      "check": "测试表的步骤编号与赋值公式各自对齐",
+      "passed": true
+    },
+    {
+      "check": "位域范围与字段在桌面和手机上逐列对齐",
+      "passed": true
+    },
+    {
+      "check": "键盘打开矢量图并切换放大尺寸",
+      "passed": true,
+      "chapter": "gbt-46803-1-2025-appendix-b"
+    },
+    {
+      "check": "PDF 轮廓图的标签可在正文中选取复制",
+      "passed": true
+    },
+    {
+      "check": "时序图跟随明暗主题，步骤内三项条件同级对齐",
+      "passed": true
+    },
+    {
+      "check": "390 px 手机宽度中文搜索",
+      "passed": true
+    },
+    {
+      "check": "手机长时序图保留可读字号，支持键盘横向滚动",
+      "passed": true,
+      "chapter": "gbt-48336-301-2026-clause-9-4"
+    },
+    {
+      "check": "组合位域表保留独立标题和可访问名称",
+      "passed": true,
+      "chapter": "gbt-48336-201-2026-clause-9-4"
+    },
+    {
+      "check": "带连字符的缩略语独立成条，保留原有顺序",
+      "passed": true
+    },
+    {
+      "check": "桌面与手机连续正文段距",
+      "passed": true,
+      "gaps_px": {
+        "390": [
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "1440": [
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "check": "正文、数学字体与全文搜索无需外部 CDN",
+      "passed": true
+    }
+  ],
+  "issues": []
+}
